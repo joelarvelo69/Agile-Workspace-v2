@@ -1,0 +1,7 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {"label":"Agile: compilar","type":"npm","script":"build","problemMatcher":"$tsc","group":"build"},
+    {"label":"Agile: pruebas","type":"npm","script":"test","problemMatcher":[],"group":"test"}
+  ]
+}

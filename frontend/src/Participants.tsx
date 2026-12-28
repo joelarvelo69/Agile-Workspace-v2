@@ -1,0 +1,4 @@
+import {Link} from 'lucide-react';
+import type {Room} from './types';
+import {Badge,Btn,initials} from './ui';
+export function Participants({room,onInvite}:{room:Room;onInvite:()=>void}){return <aside className="panel participants-panel"><div className="panel-title"><h3>Participantes</h3><Badge>{room.people.filter(p=>p.online).length} en línea</Badge></div><div className="people-list">{room.people.map(p=><div className="person-row" key={p.id}><span className="avatar">{initials(p.name)}</span><div><strong>{p.name}{p.id===room.viewer.id?' (tú)':''}</strong><small>{p.host?'Facilitador':'Participante'}</small></div><span className={`dot ${p.online?'':'offline'}`} title={p.online?'En línea':'Desconectado'}/></div>)}</div>{room.viewer.host&&!room.closed&&<div className="border-t border-[var(--border)] mt-4 pt-4"><Btn variant="secondary full small" icon={Link} onClick={onInvite}>Compartir enlace</Btn></div>}</aside>}

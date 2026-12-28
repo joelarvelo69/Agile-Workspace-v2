@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Agile Workspace: depurar NestJS",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "program": "${workspaceFolder}/dist/backend/main.js",
+      "preLaunchTask": "Agile: compilar",
+      "console": "integratedTerminal",
+      "env": {"HOST": "127.0.0.1", "PORT": "3030"},
+      "skipFiles": ["<node_internals>/**"],
+      "outFiles": ["${workspaceFolder}/dist/backend/**/*.js"]
+    }
+  ]
+}

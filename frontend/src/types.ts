@@ -1,0 +1,12 @@
+export type Phase='write'|'discuss'|'vote'|'actions';
+export type Person={id:string;name:string;host:boolean;online:boolean};
+export type Viewer={id:string;name:string;host:boolean};
+export type Column={id:string;name:string;color:string};
+export type Note={id:string;column:string;text:string;mine:boolean;author:string;votes:number;voted:boolean};
+export type Commitment={id:string;text:string;owner:string;date:string;done:boolean};
+export type Issue={id:string;key:string;title:string;description:string;estimate:string|null};
+export type Summary={id:string;title:string;squad:string;sprint:string;type:'retro'|'poker';closed:boolean;createdAt:string;people:number;actions:number;progress:{done:number;total:number}|null};
+type Base={id:string;title:string;squad:string;sprint:string;facilitator:string;createdAt:string;closed:boolean;viewer:Viewer;people:Person[];timer:number|null;code?:string};
+export type Retro=Base&{type:'retro';phase:Phase;columns:Column[];anonymous:boolean;hideNotes:boolean;voteLimit:number;notes:Note[];noteCount:number;votesUsed:number;actions:Commitment[]};
+export type Poker=Base&{type:'poker';scale:string[];issues:Issue[];activeId:string|null;revealed:boolean;votes:Record<string,string|true>;round:number};
+export type Room=Retro|Poker;

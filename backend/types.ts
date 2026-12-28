@@ -1,0 +1,12 @@
+export type Phase = 'write'|'discuss'|'vote'|'actions';
+export type Person = {id:string;name:string;tokenHash:string};
+export type Viewer = {host:boolean;id:string;name:string};
+export type Column = {id:string;name:string;color:string};
+export type Note = {id:string;column:string;text:string;author:string;votes:string[]};
+export type Commitment = {id:string;text:string;owner:string;date:string;done:boolean};
+export type Issue = {id:string;key:string;title:string;description:string;estimate:string|null;result?:{round:number;time:string;votes:{name:string;value:string}[]}};
+export type RoomBase = {id:string;code:string;title:string;squad:string;sprint:string;facilitator:string;createdAt:string;closed:boolean;people:Person[];timer:number|null};
+export type Retro = RoomBase & {type:'retro';columns:Column[];phase:Phase;anonymous:boolean;hideNotes:boolean;voteLimit:number;notes:Note[];actions:Commitment[]};
+export type Poker = RoomBase & {type:'poker';scale:string[];poker:{issues:Issue[];activeId:string|null;revealed:boolean;votes:Record<string,string>;round:number}};
+export type Room = Retro|Poker;
+export type Payload = Record<string,unknown>;

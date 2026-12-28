@@ -1,0 +1,47 @@
+{
+  "name": "agile-workspace",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev:backend": "npm run build:backend && concurrently -k -n TSC,API \"tsc -p backend/tsconfig.json --watch --preserveWatchOutput\" \"node --watch dist/backend/main.js\"",
+    "dev:frontend": "vite --config frontend/vite.config.ts",
+    "build": "npm run typecheck && npm run build:backend && npm run build:frontend",
+    "typecheck": "tsc --noEmit -p backend/tsconfig.json && tsc --noEmit -p frontend/tsconfig.json",
+    "build:backend": "tsc -p backend/tsconfig.json",
+    "build:frontend": "vite build --config frontend/vite.config.ts",
+    "start": "node dist/backend/main.js",
+    "test": "npm run build:backend && node --test tests/*.test.mjs",
+    "prestart": "npm run build"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.6",
+    "@nestjs/core": "^11.1.6",
+    "@nestjs/platform-express": "^11.1.6",
+    "@nestjs/platform-socket.io": "^11.1.6",
+    "@nestjs/websockets": "^11.1.6",
+    "lucide-react": "^1.96.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.12",
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.3.0",
+    "@types/react": "^19.1.12",
+    "@types/react-dom": "^19.1.9",
+    "@vitejs/plugin-react": "^5.0.2",
+    "concurrently": "^9.2.1",
+    "tailwindcss": "^4.1.12",
+    "typescript": "~5.9.2",
+    "vite": "^7.1.2"
+  }
+}
