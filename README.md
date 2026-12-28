@@ -36,7 +36,6 @@ npm start
 npm run dev
 ```
 
-Frontend Vite: `http://127.0.0.1:5173`. Backend NestJS: `http://127.0.0.1:3030`. Vite reenvía `/api` y `/socket.io`. Cambios del frontend se reflejan mediante HMR; al reescribir el backend el servidor se reinicia y las sesiones administrativas deben volver a autenticarse. No ejecutes `npm start` y `npm run dev` simultáneamente. Para depurar con F5 se incluye `.vscode/launch.json`; primero instala dependencias. En producción utiliza `npm start`, no Vite expuesto.
 
 ### Migración de datos v0.1.0
 
@@ -45,12 +44,6 @@ La primera versión usaba `data/workspace.json`. El nuevo servidor importa ese a
 1. Detén ambas versiones. Haz una copia de seguridad de la carpeta `data` anterior.
 2. Antes del primer inicio de v0.2.0, desde la nueva carpeta en PowerShell, copia los datos así (sustituye la ruta si es distinta):
 
-```powershell
-$anterior = 'C:\Users\JOEL-PC\Desktop\DEVELOPER\PROYECTOS\Agile Workspace\Agile-Workspace'
-if (Test-Path .\data) { throw 'La carpeta data ya existe; no sobrescribas datos. Usa una carpeta nueva o restaura el respaldo de forma controlada.' }
-Copy-Item "$anterior\data" .\data -Recurse
-npm start
-```
 
 Si elegiste conservar el `admin-key.txt`, se mantiene la clave del facilitador. Si esa clave se compartió o se expuso, con el servidor detenido elimina **solo** `data/admin-key.txt` y vuelve a iniciarlo para generar otra. No compartas claves ni archivos de datos. Si ya iniciaste v0.2 sin importar, usa un directorio DATA_DIR distinto y vacío, copia el respaldo allí y arranca con esa variable. No borres una base existente para forzar la migración. El importador no combina dos bases de datos y protege contra reimportaciones accidentales.
 
@@ -76,13 +69,6 @@ El estado se guarda en `data/workspace.sqlite` con WAL; copia la carpeta complet
 - Votos ocultos para todos los demás, incluido el facilitador, antes de revelar. Promedio, mediana de votos numéricos, distribución, unanimidad, nueva ronda y registro de estimación.
 - Cambiar de historia reinicia los votos actuales; se mantiene resultado acordado y votos de la ronda final revelada.
 
-## Acceso remoto
-
-De forma predeterminada escucha únicamente en `127.0.0.1`, no expone puertos. Para pruebas en red privada autorizada puedes ejecutar `Iniciar-LAN.bat`, consultar `ipconfig` y usar `http://IP-DE-TU-PC:3030`. No desactives el firewall, no publiques el puerto al internet, no uses datos sensibles mediante HTTP. Configura la URL base en el panel del facilitador para generar invitaciones correctas.
-
-**Cloudflare Tunnel:** fase pendiente de configuración y aprobación. Consulta la guía oficial de [creación de túnel por dashboard](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/get-started/create-remote-tunnel/). En el dashboard de Cloudflare, crea un túnel administrado, instala el conector `cloudflared` de Windows siguiendo el comando oficial que te entrega tu cuenta, y asocia un subdominio propio al servicio HTTP `http://127.0.0.1:3030`. Mantén la app en modo local; no abras puertos entrantes. Verifica que las conexiones WebSocket y el fallback Socket.IO funcionen con la política de acceso elegida. Abre el panel desde esa URL HTTPS o regístrala en Configuración. NO incluyas la credencial de `cloudflared` en el repositorio. Antes de habilitar acceso, aplica control de acceso autorizado (por ejemplo, identidad o lista de usuarios corporativa si la organización lo permite), y prueba únicamente con datos ficticios. Puede requerirse un dominio propio y las condiciones del plan de Cloudflare varían. El código no exige ninguna suscripción de la aplicación.
-
-Por tratarse de trabajo con instituciones financieras, confirma con TI/Seguridad si se permite alojar información en un PC personal, utilizar servicios externos y registrar datos identificables. El túnel no sustituye una autorización organizacional ni una auditoría de seguridad. No se ha publicado una URL ni se han modificado redes, firewall o cuentas.
 
 ## Git y migración del código
 
@@ -90,9 +76,6 @@ Este paquete es la implementación de la nueva arquitectura a partir del MVP con
 
 Cuando ya hayas validado la versión nueva, puedes ejecutar el asistente opcional de migración desde la carpeta v0.2 (en PowerShell), pasando la raíz exacta del repositorio:
 
-```powershell
-.\Actualizar-repositorio.ps1 -Repositorio 'C:\Users\JOEL-PC\Desktop\DEVELOPER\PROYECTOS\Agile Workspace\Agile-Workspace'
-```
 
 Requiere árbol Git limpio, confirma explícitamente la operación y crea `feature/migracion-stack-v2`. Retira los archivos obsoletos de v0.1 del código, copia los de v0.2 y deja sin cambios `.git` y `data`. Revisa los cambios (también tus configuraciones de VS Code), ejecuta las pruebas y confirma manualmente. El script **no** hace commit ni push, no migra la base por sí solo ni borra el historial. Si PowerShell bloquea scripts por política del equipo, no cambies la política de seguridad: realiza la copia manualmente.
 
