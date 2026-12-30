@@ -46,3 +46,31 @@ test('clearColumn only removes selected notes and votes for host',async()=>{
   assert.equal(next.votesUsed,0);
   assert.deepEqual(next.columns,r.columns);
 });
+
+test('squads: migration, permissions, uniqueness, rename and safe deletion',async()=>{
+ const token=await login();
+ const list=()=>req('/squads',{token});
+ await req('/squads',{status:401});
+ assert.ok((await list()).some(s=>s.name==='Squad ficticio'));
+ const add=(name,status)=>req('/squads',{method:'POST',token,body:{name},status});
+ await add('  ',400);
+ await add(' Plataforma ',201);
+ await add('plataforma',409);
+ const path='/squads/'+(await list()).find(s=>s.name==='Plataforma').id;
+ await req(path,{method:'PATCH',token,body:{name:'Datos'}});
+ assert.ok((await list()).some(s=>s.name==='Datos'));
+ await req(path,{method:'DELETE',token});
+ assert.ok(!(await list()).some(s=>s.name==='Datos'));
+ const room=await create('retro',{squad:'Movil'});
+ const linked='/squads/'+(await list()).find(s=>s.name==='Movil').id;
+ await req(linked,{method:'PATCH',token,body:{name:'Móvil'}});
+ assert.equal((await state(room.id,token)).squad,'Móvil');
+ const toggle=active=>req(linked,{method:'PATCH',token,body:{active}});
+ await toggle(false);
+ assert.equal((await list()).find(s=>s.name==='Móvil').active,false);
+ await req('/rooms',{method:'POST',token,status:409,body:{type:'retro',title:'Test',squad:'móvil'}});
+ assert.equal((await state(room.id,token)).squad,'Móvil');
+ await toggle(true);
+ await create('poker',{squad:'Móvil'});
+ await req(linked,{method:'DELETE',token,status:409});
+});

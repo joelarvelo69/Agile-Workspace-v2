@@ -21,3 +21,10 @@
 
 .ownership{text-align:center;color:var(--muted);font-size:11px;letter-spacing:.04em;padding:16px}
 .brand small{font-size:10px;letter-spacing:.03em}
+
+.squad-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.squad-panel.room-card{display:grid;gap:14px;margin-bottom:22px}
+.squad-panel form{align-items:end}
+.squad-panel label,.squad-panel strong{flex:1 1 190px;overflow-wrap:anywhere}
+.squad-panel [role=alert]{color:#db5252}
+.squad-panel>div{border-top:1px solid var(--border);padding-top:10px}

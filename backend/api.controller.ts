@@ -1,4 +1,4 @@
-import {Body,Controller,Get,Post,Param,Headers,Req,Res,HttpCode,HttpException} from '@nestjs/common';
+import {Body,Patch,Delete,Controller,Get,Post,Param,Headers,Req,Res,HttpCode,HttpException} from '@nestjs/common';
 import type {Request,Response} from 'express';
 import {WorkspaceService} from './workspace.service.js';
 import {publicUrl,tunnelStatus,dnsFailed} from './tunnel.js';
@@ -12,6 +12,10 @@ export class ApiController {
  @Get('health') health(){return{ok:true,version:'0.2.0',storage:'SQLite',realtime:'Socket.IO'};}
  @Post('admin/login') @HttpCode(200) login(@Body() b:unknown,@Req() req:Request){return this.workspace.login(payload(b).key,req.socket.remoteAddress||'local');}
  @Post('admin/logout') @HttpCode(200) logout(@Headers('authorization') a?:string){return this.workspace.logout(token(a));}
+ @Get('squads') squads(@Headers('authorization') a?:string){return this.workspace.squads(token(a));}
+ @Post('squads') createSquad(@Body() b:unknown,@Headers('authorization') a?:string){return this.workspace.saveSquad(token(a),payload(b));}
+ @Patch('squads/:id') editSquad(@Param('id') id:string,@Body() b:unknown,@Headers('authorization') a?:string){return this.workspace.saveSquad(token(a),payload(b),id);}
+ @Delete('squads/:id') deleteSquad(@Param('id') id:string,@Headers('authorization') a?:string){return this.workspace.deleteSquad(token(a),id);}
  @Get('rooms') list(@Headers('authorization') a?:string){return this.workspace.list(token(a));}
  @Post('rooms') create(@Body() b:unknown,@Headers('authorization') a?:string){return this.workspace.create(token(a),payload(b));}
  @Post('rooms/:id/join') @HttpCode(200) join(@Param('id') id:string,@Body() b:unknown,@Req() req:Request){return this.workspace.join(id,payload(b),req.socket.remoteAddress||'local');}

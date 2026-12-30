@@ -25,7 +25,12 @@ export class WorkspaceService implements OnModuleDestroy {
   private listeners=new Set<(id:string,deleted:boolean)=>void>();
   private cleanup:NodeJS.Timeout;
   constructor(readonly store:Store){
-    this.rooms=store.load();for(const r of this.rooms)if(!r.closed&&ensureRecognition(r))store.save(r);
+    this.rooms=store.load();
+    const known=new Set(store.squads().map(s=>s.name));
+    for(const name of new Set(this.rooms.map(r=>r.squad))){
+      if(!known.has(name))store.saveSquad(random(9),name);
+    }
+    for(const r of this.rooms)if(!r.closed&&ensureRecognition(r))store.save(r);
     this.cleanup=setInterval(()=>{const now=Date.now();for(const [k,a] of this.attempts)if(now-a.since>60000)this.attempts.delete(k);for(const [k,exp] of this.admins)if(exp<now)this.admins.delete(k)},60000).unref();
   }
   onModuleDestroy(){clearInterval(this.cleanup);}
@@ -46,12 +51,42 @@ export class WorkspaceService implements OnModuleDestroy {
     if(r.type==='retro'){const hidden=r.hideNotes&&r.phase==='write';return{...base,type:'retro' as const,phase:r.phase,columns:r.columns,anonymous:r.anonymous,hideNotes:r.hideNotes,voteLimit:r.voteLimit,notes:r.notes.filter(n=>!hidden||v.host||n.author===v.id).map(n=>({id:n.id,column:n.column,text:n.text,mine:n.author===v.id,author:r.anonymous?'Anónimo':this.memberName(r,n.author),votes:n.votes.length,voted:n.votes.includes(v.id)})),noteCount:r.notes.length,votesUsed:r.notes.filter(n=>n.votes.includes(v.id)).length,actions:r.actions};}
     return{...base,type:'poker' as const,scale:r.scale,issues:r.poker.issues,activeId:r.poker.activeId,revealed:r.poker.revealed,votes:Object.fromEntries(Object.entries(r.poker.votes).map(([id,value])=>[id,r.poker.revealed||id===v.id?value:true])),round:r.poker.round};
   }
-  list(token:string){this.admin(token);return{rooms:this.rooms.map(r=>({id:r.id,title:r.title,squad:r.squad,sprint:r.sprint,type:r.type,closed:r.closed,createdAt:r.createdAt,people:r.people.length+(this.online(r,'host')?1:0),actions:r.type==='retro'?r.actions.filter(a=>!a.done).length:0,progress:r.type==='poker'?{done:r.poker.issues.filter(i=>i.estimate!==null).length,total:r.poker.issues.length}:null})).reverse()};}
+  squads(token:string){this.admin(token);return this.store.squads();}
+  saveSquad(token:string,b:Payload,id?:string){
+    const squads=this.squads(token);
+    const current=squads.find(s=>s.id===id);
+    if(id&&!current)return fail(404,'Equipo no encontrado.');
+    if(b.active!==undefined&&typeof b.active!=='boolean')return fail(400,'Estado inválido.');
+    const active=typeof b.active==='boolean'?b.active:current?.active??true;
+    const name=current&&b.name===undefined?current.name:str(b.name,80);
+    if(squads.some(s=>s.id!==id&&s.name.toLowerCase()===name.toLowerCase()))
+      return fail(409,'Ya existe un equipo con ese nombre.');
+    const updated=current?.name===name?[]:this.rooms.filter(r=>r.squad===current?.name).map(r=>({...r,squad:name}));
+    this.store.saveSquad(id??random(9),name,updated,active);
+    if(updated.length){
+      this.rooms=this.rooms.map(r=>r.squad===current?.name?{...r,squad:name}:r);
+      for(const room of updated)this.changed(room.id);
+    }
+    return this.list(token);
+  }
+  deleteSquad(token:string,id:string){
+    const team=this.squads(token).find(s=>s.id===id);
+    if(!team)return fail(404,'Equipo no encontrado.');
+    if(this.rooms.some(r=>r.squad===team.name))return fail(409,'El equipo tiene sesiones vinculadas.');
+    this.store.deleteSquad(id);
+    return this.list(token);
+  }
+  list(token:string){this.admin(token);return{squads:this.store.squads(),rooms:this.rooms.map(r=>({id:r.id,title:r.title,squad:r.squad,sprint:r.sprint,type:r.type,closed:r.closed,createdAt:r.createdAt,people:r.people.length+(this.online(r,'host')?1:0),actions:r.type==='retro'?r.actions.filter(a=>!a.done).length:0,progress:r.type==='poker'?{done:r.poker.issues.filter(i=>i.estimate!==null).length,total:r.poker.issues.length}:null})).reverse()};}
   create(token:string,b:Payload){
     this.admin(token);if(b.type!=='retro'&&b.type!=='poker')return fail(400,'Tipo de sesión inválido.');if(this.rooms.length>=1000)fail(409,'Límite de salas.');
     const base={id:random(9),code:random(12),title:str(b.title,100),squad:str(b.squad,80),sprint:str(b.sprint||'',50,false),facilitator:str(b.facilitator||'Facilitador',60),createdAt:new Date().toISOString(),closed:false,people:[],timer:null};let r:Room;
     if(b.type==='retro'){const votes=Number(b.voteLimit??5);if(!Number.isInteger(votes)||votes<1||votes>20)fail(400,'Votos: 1 a 20.');const template=typeof b.template==='string'&&Object.hasOwn(templates,b.template)?templates[b.template]:templates.classic;r={...base,type:'retro',columns:template.map((name,i)=>({id:'c'+i,name,color:['mint','peach','sky','lavender'][i]})),phase:'write',anonymous:b.anonymous!==false,hideNotes:b.hideNotes!==false,voteLimit:votes,notes:[],actions:[]};ensureRecognition(r);}else{const scale=Array.isArray(b.scale)?[...new Set(b.scale.map(x=>str(x,8)))]:[...defaultScale];if(scale.length<2||scale.length>20||!scale.some(isNumeric))fail(400,'Escala: 2-20 cartas y al menos un valor numérico.');r={...base,type:'poker',scale,poker:{issues:[],activeId:null,revealed:false,votes:{},round:0}};}
-    this.store.save(r);this.rooms.push(r);return{id:r.id};
+    const squads=this.store.squads();
+    const team=squads.find(s=>s.name===r.squad)??squads.find(s=>s.name.toLowerCase()===r.squad.toLowerCase());
+    if(team&&!team.active)return fail(409,'Equipo inhabilitado. Reactívalo en Equipos / Squads para crear sesiones.');
+    if(team){r.squad=team.name;this.store.save(r);}
+    else this.store.saveSquad(random(9),r.squad,[r]);
+    this.rooms.push(r);return{id:r.id};
   }
   join(id:string,b:Payload,ip:string){this.rate('join:'+ip,100);const r=structuredClone(this.find(id));if(!equal(b.code||'',r.code))fail(403,'Enlace o código de acceso incorrecto.');if(r.closed)fail(409,'La sala está cerrada.');if(r.people.length>=80)fail(409,'Se alcanzó el límite de participantes.');const name=str(b.name,60),token=random();r.people.push({id:random(8),name,tokenHash:digest(token)});this.persist(r);return{token,id};}
   get(id:string,token:string){const r=this.find(id);return this.state(r,this.auth(r,token));}

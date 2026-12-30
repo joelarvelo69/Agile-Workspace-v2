@@ -19,6 +19,25 @@ export class Store implements OnModuleDestroy {
     this.db=new DatabaseSync(join(this.dir,'workspace.sqlite'));
     this.db.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS rooms (id TEXT PRIMARY KEY, type TEXT NOT NULL, squad TEXT NOT NULL, created_at TEXT NOT NULL, closed INTEGER NOT NULL, payload TEXT NOT NULL); CREATE INDEX IF NOT EXISTS rooms_squad ON rooms(squad); CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     this.importLegacy();
+    this.db.exec('CREATE TABLE IF NOT EXISTS squads (id TEXT PRIMARY KEY, name TEXT UNIQUE NOT NULL)');
+    if(!this.db.prepare('PRAGMA table_info(squads)').all().some(row=>row.name==='active')){
+      this.db.exec('ALTER TABLE squads ADD COLUMN active INTEGER NOT NULL DEFAULT 1');
+    }
+  }
+  squads(){
+    return this.db.prepare('SELECT id,name,active FROM squads ORDER BY name COLLATE NOCASE').all()
+      .map(row=>({id:String(row.id),name:String(row.name),active:Boolean(row.active)}));
+  }
+  saveSquad(id:string,name:string,rooms:Room[]=[],active=true){
+    this.db.exec('BEGIN IMMEDIATE');
+    try{
+      this.db.prepare('INSERT INTO squads(id,name,active) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,active=excluded.active').run(id,name,Number(active));
+      for(const room of rooms)this.save(room);
+      this.db.exec('COMMIT');
+    }catch(error){this.db.exec('ROLLBACK');throw error;}
+  }
+  deleteSquad(id:string){
+    this.db.prepare('DELETE FROM squads WHERE id=?').run(id);
   }
   private importLegacy(){
     if(this.db.prepare('SELECT value FROM meta WHERE key=?').get('legacy-import'))return;
