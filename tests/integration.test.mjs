@@ -66,11 +66,17 @@ test('squads: migration, permissions, uniqueness, rename and safe deletion',asyn
  await req(linked,{method:'PATCH',token,body:{name:'Móvil'}});
  assert.equal((await state(room.id,token)).squad,'Móvil');
  const toggle=active=>req(linked,{method:'PATCH',token,body:{active}});
+ const squadId=linked.split('/').pop();
+ const session=(id,status)=>req('/rooms',{method:'POST',token,status,body:{type:'retro',title:'Selector',squadId:id}});
+ await session('missing',409);
  await toggle(false);
+ await session(squadId,409);
  assert.equal((await list()).find(s=>s.name==='Móvil').active,false);
  await req('/rooms',{method:'POST',token,status:409,body:{type:'retro',title:'Test',squad:'móvil'}});
  assert.equal((await state(room.id,token)).squad,'Móvil');
  await toggle(true);
+ const created=await session(squadId,201);
+ assert.equal((await state(created.id,token)).squad,'Móvil');
  await create('poker',{squad:'Móvil'});
  await req(linked,{method:'DELETE',token,status:409});
 });

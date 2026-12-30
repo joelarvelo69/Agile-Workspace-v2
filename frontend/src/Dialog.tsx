@@ -1,8 +1,32 @@
 import {useState,useRef,useEffect,type ReactNode} from 'react';
 import {Columns3,Layers,Heart,Copy,RotateCcw,Info,X} from 'lucide-react';
+import {api} from './api';
 import type {Room,Squad} from './types';
 import {Btn,IconButton,Field,TextArea,stored,initialScale,isNum,type ModalState} from './ui';
-export function Dialog({modal,room,squads,onClose,onSubmit,onRotate,busy,notify,defaultType}:{modal:ModalState;room:Room|null;squads:Squad[];onClose:()=>void;onSubmit:(data:Record<string,FormDataEntryValue>,kind:string)=>Promise<void>;onRotate:()=>void;busy:boolean;notify:(s:string)=>void;defaultType:'retro'|'poker'}){
+export function Dialog({modal,room,admin,onClose,onSubmit,onRotate,busy,notify,defaultType}:{modal:ModalState;room:Room|null;admin:string;onClose:()=>void;onSubmit:(data:Record<string,FormDataEntryValue>,kind:string)=>Promise<void>;onRotate:()=>void;busy:boolean;notify:(s:string)=>void;defaultType:'retro'|'poker'}){
+ const [teams,setTeams]=useState<Squad[]|null>(null);
+ const [loadError,setLoadError]=useState('');
+ const [retry,setRetry]=useState(0);
+ useEffect(()=>{
+   if(modal.type!=='create')return;
+   let alive=true;
+   setTeams(null);
+   setLoadError('');
+   api<Squad[]>('/squads','GET',undefined,admin)
+     .then(items=>{if(alive)setTeams(items.filter(team=>team.active))})
+     .catch(error=>{if(alive)setLoadError(error.message)});
+   return ()=>{alive=false};
+ },[modal.type,admin,retry]);
+ const teamPicker=<>
+   <label>Equipo / Squad
+     <select name="squadId" required defaultValue="" disabled={!teams?.length}>
+       <option value="" disabled>{loadError?'Error al cargar equipos':!teams?'Cargando equipos…':teams.length?'Selecciona un equipo':'No hay equipos activos'}</option>
+       {teams?.map(team=><option key={team.id} value={team.id}>{team.name}</option>)}
+     </select>
+   </label>
+   {loadError&&<div role="alert">{loadError} <Btn onClick={()=>setRetry(n=>n+1)}>Reintentar</Btn></div>}
+   {teams?.length===0&&<p>Crea o reactiva un equipo en <a href="#squads" onClick={onClose}>Equipos / Squads</a>.</p>}
+ </>;
  const [createType,setCreateType]=useState(defaultType);const textRef=useRef<HTMLInputElement>(null);let title='',submit='Guardar',body:ReactNode,form=true;
  const retro=room?.type==='retro'?room:null,poker=room?.type==='poker'?room:null;
  useEffect(()=>{const handler=(ev:KeyboardEvent)=>{if(ev.key==='Escape'&&!busy)onClose()};document.addEventListener('keydown',handler);return()=>document.removeEventListener('keydown',handler)},[busy,onClose]);
@@ -30,7 +54,7 @@ export function Dialog({modal,room,squads,onClose,onSubmit,onRotate,busy,notify,
    return ()=>{controller.abort();window.clearTimeout(timer)};
  },[modal.type]);
  switch(modal.type){
-  case 'create':title='Nueva sesión';submit='Crear sesión';body=<><label>Tipo de sesión</label><div className="session-type"><button type="button" className={`type-choice ${createType==='retro'?'selected':''}`} onClick={()=>setCreateType('retro')}><Columns3/> Retrospectiva</button><button type="button" className={`type-choice ${createType==='poker'?'selected':''}`} onClick={()=>setCreateType('poker')}><Layers/> Planning Poker</button></div><input type="hidden" name="type" value={createType}/><Field label="Nombre de la sesión" name="title" placeholder={createType==='retro'?'Ej. Retrospectiva · Sprint 20':'Ej. Refinamiento · Sprint 20'} required max={100}/><Field label="Equipo / Squad" name="squad" placeholder="Elige o escribe un equipo nuevo" required max={80} list="squads"/><datalist id="squads">{squads.filter(s=>s.active).map(s=><option key={s.id} value={s.name}/>)}</datalist><div className="form-row"><Field label="Sprint" name="sprint" placeholder="Ej. Sprint 20" max={50}/><Field label="Facilitador" name="facilitator" value={stored('aw-facilitator','Joel Arvelo')} required max={60}/></div>{createType==='retro'?<><div className="form-row"><label>Plantilla<select name="template"><option value="classic">Tradicional</option><option value="start">Start / Stop / Continue</option><option value="mood">Mad / Sad / Glad</option><option value="four">4Ls</option></select></label><Field label="Votos por participante" name="voteLimit" value={5} type="number" min={1} max={20} required/></div><label className="check-line"><input type="checkbox" name="anonymous" defaultChecked/> Tarjetas anónimas</label><label className="check-line"><input type="checkbox" name="hideNotes" defaultChecked/> Ocultar tarjetas durante la escritura</label><div className="callout !mb-0"><Heart size={16}/> Incluye «Reconoce un Compañero».</div></>:<Field label="Escala de cartas" name="scale" value={initialScale} required/>}</>;break;
+  case 'create':title='Nueva sesión';submit='Crear sesión';body=<><label>Tipo de sesión</label><div className="session-type"><button type="button" className={`type-choice ${createType==='retro'?'selected':''}`} onClick={()=>setCreateType('retro')}><Columns3/> Retrospectiva</button><button type="button" className={`type-choice ${createType==='poker'?'selected':''}`} onClick={()=>setCreateType('poker')}><Layers/> Planning Poker</button></div><input type="hidden" name="type" value={createType}/><Field label="Nombre de la sesión" name="title" placeholder={createType==='retro'?'Ej. Retrospectiva · Sprint 20':'Ej. Refinamiento · Sprint 20'} required max={100}/>{teamPicker}<div className="form-row"><Field label="Sprint" name="sprint" placeholder="Ej. Sprint 20" max={50}/><Field label="Facilitador" name="facilitator" value={stored('aw-facilitator','Joel Arvelo')} required max={60}/></div>{createType==='retro'?<><div className="form-row"><label>Plantilla<select name="template"><option value="classic">Tradicional</option><option value="start">Start / Stop / Continue</option><option value="mood">Mad / Sad / Glad</option><option value="four">4Ls</option></select></label><Field label="Votos por participante" name="voteLimit" value={5} type="number" min={1} max={20} required/></div><label className="check-line"><input type="checkbox" name="anonymous" defaultChecked/> Tarjetas anónimas</label><label className="check-line"><input type="checkbox" name="hideNotes" defaultChecked/> Ocultar tarjetas durante la escritura</label><div className="callout !mb-0"><Heart size={16}/> Incluye «Reconoce un Compañero».</div></>:<Field label="Escala de cartas" name="scale" value={initialScale} required/>}</>;break;
   case 'invite':{if(!room)return null;title='Invitar al equipo';form=false;
   if(access?.tunnelStatus!=='local' && !(access?.tunnelStatus==='ready' && access.publicUrl)){
     body=<div className="callout" role="status"><Info/>{!access||access.tunnelStatus==='checking'?'Verificando el acceso a la sala...':access.dnsFailed?'El DNS no encuentra el dominio de ngrok. El servidor local sigue activo. Volveremos a comprobar el dominio cada 10 segundos.':'El enlace público no responde. La aplicación volverá a comprobarlo automáticamente.'}</div>;
@@ -48,5 +72,5 @@ export function Dialog({modal,room,squads,onClose,onSubmit,onRotate,busy,notify,
   case 'confirm':title=modal.title||'Confirmar';submit=modal.acceptLabel||'Confirmar';body=<p className="sub">{modal.message}</p>;break;
   default:return null;
  }
- return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)onClose()}}><section className="modal" role="dialog" aria-modal="true" aria-label={title}><div className="modal-title"><h2>{title}</h2><IconButton icon={X} label="Cerrar ventana" onClick={onClose} disabled={busy}/></div>{form?<form className="form" onSubmit={e=>{e.preventDefault();void onSubmit(Object.fromEntries(new FormData(e.currentTarget)),modal.type)}}>{body}<div className="modal-actions"><Btn onClick={onClose} disabled={busy}>Cancelar</Btn><Btn variant="primary" type="submit" disabled={busy}>{busy?'Procesando…':submit}</Btn></div></form>:<div className="form">{body}<div className="modal-actions"><Btn onClick={onClose}>Cerrar</Btn></div></div>}</section></div>
+ return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)onClose()}}><section className="modal" role="dialog" aria-modal="true" aria-label={title}><div className="modal-title"><h2>{title}</h2><IconButton icon={X} label="Cerrar ventana" onClick={onClose} disabled={busy}/></div>{form?<form className="form" onSubmit={e=>{e.preventDefault();void onSubmit(Object.fromEntries(new FormData(e.currentTarget)),modal.type)}}>{body}<div className="modal-actions"><Btn onClick={onClose} disabled={busy}>Cancelar</Btn><Btn variant="primary" type="submit" disabled={busy||(modal.type==='create'&&!teams?.length)}>{busy?'Procesando…':submit}</Btn></div></form>:<div className="form">{body}<div className="modal-actions"><Btn onClick={onClose}>Cerrar</Btn></div></div>}</section></div>
 }
