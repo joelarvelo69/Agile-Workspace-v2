@@ -75,6 +75,12 @@ export class WorkspaceService implements OnModuleDestroy {
       case 'addAction':onlyHost(v);if(r.actions.length>=150)fail(409,'Límite de compromisos.');r.actions.push({id:random(8),text:str(b.text,500),owner:str(b.owner||'',100,false),date:str(b.date||'',30,false),done:false});break;
       case 'updateAction':{onlyHost(v);const a=commitment();const changes={...a};if(typeof b.done==='boolean')changes.done=b.done;if(b.text!==undefined)changes.text=str(b.text,500);if(b.owner!==undefined)changes.owner=str(b.owner,100,false);if(b.date!==undefined)changes.date=str(b.date,30,false);Object.assign(a,changes);break;}
       case 'deleteAction':onlyHost(v);r.actions=r.actions.filter(a=>a.id!==commitment().id);break;
+      case 'clearColumn': {
+        onlyHost(v);
+        if(!r.columns.some(c=>c.id===b.id)) fail(404,'Columna no encontrada.');
+        r.notes=r.notes.filter(n=>n.column!==b.id);
+        break;
+      }
       case 'renameColumn':{onlyHost(v);const c=r.columns.find(c=>c.id===b.id)??fail(404,'Columna no encontrada.');c.name=str(b.name,50);break;}
       default:fail(400,'Acción inválida.');
     }

@@ -10,3 +10,14 @@
 .column-top.rose{background:#fce5ed}
 [data-theme=dark] .column-top.rose{background:#50304a}
 .column-top.rose{background:#fce5ed}[data-theme=dark] .column-top.rose{background:#50304a}.logo{display:flex;align-items:center;justify-content:center;letter-spacing:-2px}.modal input,.modal select,.modal textarea{display:block;margin-top:5px}.column-top{min-height:58px}.column-top h3{line-height:1.25}.step:disabled{opacity:1}.card-actions button{flex-shrink:0}.story-desc{white-space:pre-wrap}.auth-art .brand{position:relative;z-index:1}.splash{min-height:100vh;display:grid;place-items:center}.poker-table .seat-card svg{height:23px;width:23px}
+
+.column-top{flex-wrap:wrap}
+.column-top h3{overflow-wrap:anywhere;min-width:min(100%,85px)}
+.column-tools{display:flex;align-items:center;gap:4px;margin-left:auto}
+.column-tools button{display:flex;align-items:center;min-height:28px;padding:4px;border-radius:5px;color:inherit}
+
+.column-tools button:enabled:hover{background:rgba(128,128,128,.18)}
+.column-tools button:disabled{opacity:.5;cursor:not-allowed}
+
+.ownership{text-align:center;color:var(--muted);font-size:11px;letter-spacing:.04em;padding:16px}
+.brand small{font-size:10px;letter-spacing:.03em}

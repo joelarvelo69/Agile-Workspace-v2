@@ -2,6 +2,7 @@
   "name": "agile-workspace",
   "version": "0.2.0",
   "private": true,
+  "copyright": "SOFTGEEK TECHNOLOGY",
   "type": "module",
   "engines": {
     "node": ">=22.13.0"
@@ -24,6 +25,7 @@
     "@nestjs/platform-express": "^11.1.6",
     "@nestjs/platform-socket.io": "^11.1.6",
     "@nestjs/websockets": "^11.1.6",
+    "@ngrok/ngrok": "^1.8.1",
     "lucide-react": "^1.96.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",

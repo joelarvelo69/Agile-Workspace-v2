@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import {startTunnel} from './tunnel.js';
 import {Module} from '@nestjs/common';
 import {NestFactory} from '@nestjs/core';
 import type {NestExpressApplication} from '@nestjs/platform-express';
@@ -18,6 +19,7 @@ async function main(){
  const publicDir=join(process.cwd(),'dist','frontend');if(existsSync(publicDir))app.useStaticAssets(publicDir);
  const port=Number(process.env.PORT||3030),host=process.env.HOST||'127.0.0.1';
  await app.listen(port,host);const store=app.get(Store),url=await app.getUrl();
+ if(process.env.AW_TUNNEL==='ngrok'){ console.log('Acceso local:',url,'Clave del facilitador en data/admin-key.txt'); await startTunnel(url,()=>app.close()); return; }
  console.log(`\n  Agile Workspace v0.2.0  |  ${url}\n  Clave del facilitador: ${store.key}\n  Datos: ${store.dir}\n  NestJS · React · Socket.IO · SQLite\n  No compartas la clave administrativa. Ctrl+C para detener.\n`);
 }
 void main().catch(e=>{console.error(e);process.exit(1)});

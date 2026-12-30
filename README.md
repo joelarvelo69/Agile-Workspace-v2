@@ -1,5 +1,13 @@
 # Agile Workspace v0.2.0
 
+Agile Workspace es propiedad de **SOFTGEEK TECHNOLOGY**.
+
+## Acceso público con ngrok en Windows
+
+1. Cierra el servidor anterior con Enter. Ejecuta **Iniciar-publico.bat**. Si hay una clave de facilitador expuesta, cámbiala con el servidor apagado antes de publicar.
+2. La primera vez, pega únicamente el [Authtoken de ngrok](https://dashboard.ngrok.com/get-started/your-authtoken) en la consola cuando se solicite y pulsa Enter. Windows lo cifra para tu usuario en .tunnel/ngrok.dpapi, excluido de Git. Para sustituirlo elimina solo ese archivo con el servidor apagado. Si ya existe NGROK_AUTHTOKEN en el entorno, se usa directamente.
+3. Espera **URL verificada**. En tu PC abre http://127.0.0.1:3030 y usa **Invitar**. La URL de ngrok tiene prioridad sobre la URL guardada. Comparte solo la invitación. El tráfico público pasa por ngrok. En el plan gratuito, los invitados pueden tener que pulsar **Visit Site** y volver a abrir la invitación.
+4. Pulsa **Enter** en la consola para cerrar el túnel y el servidor. Los datos se conservan en data/. Para trabajar solo en esta PC usa **Iniciar-local.bat**.
 Retrospectivas y Planning Poker en tiempo real. Aplicación autoalojada para un PC Windows, con la arquitectura de código solicitada para la migración de v0.1.0.
 
 ## Arquitectura
@@ -11,7 +19,7 @@ Retrospectivas y Planning Poker en tiempo real. Aplicación autoalojada para un 
 | API | NestJS 11 (controlador, servicio de dominio, persistencia) |
 | Tiempo real | Socket.IO 4, gateway autenticado y estado individualizado por participante |
 | Datos | SQLite (`node:sqlite`) — `data/workspace.sqlite` |
-| Acceso remoto | Cloudflare Tunnel nombrado, por configurar |
+| Acceso remoto | ngrok |
 | Repositorio | Git / GitHub |
 
 SQLite almacena cada sala como un agregado JSON transaccional en una tabla indexada, con una tabla de metadatos. No requiere un servidor de base de datos. Una futura fase puede normalizar tarjetas, votos, usuarios e historias y migrar a PostgreSQL. No se incluye una instancia PostgreSQL en esta versión. El frontend no contiene claves administrativas ni cómputo de permisos confiado al cliente. Las mutaciones se realizan mediante API autenticada; Socket.IO difunde instantáneamente un estado redactado para cada navegador.

@@ -1,12 +1,14 @@
 import {Body,Controller,Get,Post,Param,Headers,Req,Res,HttpCode,HttpException} from '@nestjs/common';
 import type {Request,Response} from 'express';
 import {WorkspaceService} from './workspace.service.js';
+import {publicUrl,tunnelStatus,dnsFailed} from './tunnel.js';
 import type {Payload} from './types.js';
 const token=(value?:string)=>value?.startsWith('Bearer ')?value.slice(7):'';
 const payload=(b:unknown):Payload=>{if(!b||typeof b!=='object'||Array.isArray(b))throw new HttpException({error:'Solicitud inválida.'},400);return b as Payload;};
 @Controller('api')
 export class ApiController {
  constructor(private readonly workspace:WorkspaceService){}
+ @Get('invitation-origin') invitationOrigin(){return {publicUrl,tunnelStatus,dnsFailed};}
  @Get('health') health(){return{ok:true,version:'0.2.0',storage:'SQLite',realtime:'Socket.IO'};}
  @Post('admin/login') @HttpCode(200) login(@Body() b:unknown,@Req() req:Request){return this.workspace.login(payload(b).key,req.socket.remoteAddress||'local');}
  @Post('admin/logout') @HttpCode(200) logout(@Headers('authorization') a?:string){return this.workspace.logout(token(a));}
